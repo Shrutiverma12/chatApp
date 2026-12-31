@@ -30,7 +30,7 @@ if (loginForm) {
 
       alert('Login successful!');
 
-      window.location.href = 'pages/chat.html';
+      window.location.href = 'chat.html';
     } catch (error) {
       alert(error.message);
     }

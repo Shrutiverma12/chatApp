@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChatApp | Messages</title>
+    <link rel="stylesheet" href="../css/chat.css" />
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>Chat<span>App.</span></h2>
+          <button class="icon-btn" title="New chat">+</button>
+        </div>
+
+        <div class="search-box">
+          <input
+            type="text"
+            id="searchUser"
+            placeholder="Search conversations..."
+          />
+        </div>
+
+        <div class="section-title">MESSAGES</div>
+
+        <div class="contacts-list" id="contactsList">
+          <div class="contact active" data-name="John Doe">
+            <div class="avatar">
+              JD
+              <span class="online-dot"></span>
+            </div>
+
+            <div class="contact-info">
+              <div class="contact-top">
+                <h4>John Doe</h4>
+                <span>10:30 AM</span>
+              </div>
+              <p>Hey! How are you?</p>
+            </div>
+          </div>
+
+          <div class="contact" data-name="Sarah">
+            <div class="avatar pink">S</div>
+            <div class="contact-info">
+              <div class="contact-top">
+                <h4>Sarah</h4>
+                <span>Yesterday</span>
+              </div>
+              <p>See you tomorrow!</p>
+            </div>
+          </div>
+
+          <div class="contact" data-name="Alex">
+            <div class="avatar orange">A</div>
+            <div class="contact-info">
+              <div class="contact-top">
+                <h4>Alex</h4>
+                <span>Yesterday</span>
+              </div>
+              <p>Thanks for sharing!</p>
+            </div>
+          </div>
+
+          <div class="contact" data-name="Emma">
+            <div class="avatar green">E</div>
+            <div class="contact-info">
+              <div class="contact-top">
+                <h4>Emma</h4>
+                <span>Monday</span>
+              </div>
+              <p>Good morning!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="avatar">Y</div>
+          <div>
+            <h4>Your Profile</h4>
+            <p>My Account</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CHAT WINDOW -->
+      <main class="chat-window">
+        <!-- CHAT HEADER -->
+        <header class="chat-header">
+          <div class="header-user">
+            <div class="avatar" id="headerAvatar">JD</div>
+
+            <div>
+              <h3 id="headerName">John Doe</h3>
+              <p id="headerStatus">Online</p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button class="icon-btn" title="Search">⌕</button>
+            <button class="icon-btn" title="More options">⋮</button>
+          </div>
+        </header>
+
+        <!-- MESSAGES -->
+        <section class="messages-area" id="messagesArea">
+          <div class="date-divider">
+            <span>Today</span>
+          </div>
+
+          <div class="message received">
+            <div class="message-content">
+              Hey! How are you?
+              <span class="timestamp">10:25 AM</span>
+            </div>
+          </div>
+
+          <div class="message sent">
+            <div class="message-content">
+              I'm good! What about you?
+              <span class="timestamp">10:26 AM</span>
+            </div>
+          </div>
+
+          <div class="message received">
+            <div class="message-content">
+              I'm doing great. Are you working on the chat app?
+              <span class="timestamp">10:28 AM</span>
+            </div>
+          </div>
+
+          <div class="message sent">
+            <div class="message-content">
+              Yes! I'm building the UI using HTML, CSS and JavaScript.
+              <span class="timestamp">10:30 AM</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- MESSAGE INPUT -->
+        <footer class="chat-input-area">
+          <form id="messageForm" class="message-form">
+            <button type="button" class="attachment-btn" title="Attach file">
+              ＋
+            </button>
+
+            <input
+              type="text"
+              id="messageInput"
+              placeholder="Type a message..."
+              autocomplete="off"
+            />
+
+            <button type="submit" class="send-btn">➤</button>
+          </form>
+        </footer>
+      </main>
+    </div>
+
+    <script src="../js/chat.js"></script>
+  </body>
+</html>
