@@ -1,66 +1,128 @@
+const API_URL = 'http://localhost:3000/api/messages';
+
 const messageForm = document.getElementById('messageForm');
 const messageInput = document.getElementById('messageInput');
 const messagesArea = document.getElementById('messagesArea');
-const contacts = document.querySelectorAll('.contact');
-const searchUser = document.getElementById('searchUser');
 
-// Auto scroll to latest message
+const contacts = document.querySelectorAll('.contact');
+
+let selectedReceiverId = null;
+
+// GET CURRENT USER TOKEN
+function getToken() {
+  return localStorage.getItem('token');
+}
+
+// DISPLAY MESSAGE
+function displayMessage(msg) {
+  const currentUser = JSON.parse(localStorage.getItem('user'));
+
+  const isSender = Number(msg.senderId) === Number(currentUser.id);
+
+  const messageElement = document.createElement('div');
+
+  messageElement.classList.add('message', isSender ? 'sent' : 'received');
+
+  const content = document.createElement('div');
+  content.classList.add('message-content');
+
+  // Use textContent to prevent HTML injection
+  content.appendChild(document.createTextNode(msg.message));
+
+  const timestamp = document.createElement('span');
+  timestamp.classList.add('timestamp');
+
+  timestamp.textContent = new Date(msg.createdAt).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  content.appendChild(timestamp);
+  messageElement.appendChild(content);
+
+  messagesArea.appendChild(messageElement);
+}
+
+// SCROLL TO BOTTOM
 function scrollToBottom() {
   messagesArea.scrollTop = messagesArea.scrollHeight;
 }
 
-scrollToBottom();
+// FETCH CHAT HISTORY
+async function loadMessages(receiverId) {
+  try {
+    const response = await fetch(`${API_URL}/${receiverId}`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    });
 
-// Format current time
-function getCurrentTime() {
-  return new Date().toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message);
+    }
+
+    messagesArea.innerHTML = '';
+
+    data.messages.forEach((msg) => {
+      displayMessage(msg);
+    });
+
+    scrollToBottom();
+  } catch (error) {
+    console.error('Fetch messages error:', error);
+    alert(error.message);
+  }
 }
 
-// Send message
-messageForm.addEventListener('submit', (e) => {
+// SEND MESSAGE
+messageForm.addEventListener('submit', async (e) => {
   e.preventDefault();
 
   const message = messageInput.value.trim();
 
   if (!message) return;
 
-  const messageElement = document.createElement('div');
-  messageElement.classList.add('message', 'sent');
+  if (!selectedReceiverId) {
+    alert('Please select a user first');
+    return;
+  }
 
-  const content = document.createElement('div');
-  content.classList.add('message-content');
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
 
-  content.appendChild(document.createTextNode(message));
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`,
+      },
 
-  const timestamp = document.createElement('span');
-  timestamp.classList.add('timestamp');
-  timestamp.textContent = getCurrentTime();
+      body: JSON.stringify({
+        receiverId: selectedReceiverId,
+        message,
+      }),
+    });
 
-  content.appendChild(timestamp);
-  messageElement.appendChild(content);
+    const data = await response.json();
 
-  messagesArea.appendChild(messageElement);
+    if (!response.ok) {
+      throw new Error(data.message);
+    }
 
-  messageInput.value = '';
+    // Display only after successful database save
+    displayMessage(data.data);
 
-  scrollToBottom();
+    messageInput.value = '';
+
+    scrollToBottom();
+  } catch (error) {
+    console.error('Send message error:', error);
+    alert(error.message);
+  }
 });
 
-// Search contacts
-searchUser.addEventListener('input', () => {
-  const searchValue = searchUser.value.toLowerCase();
-
-  contacts.forEach((contact) => {
-    const name = contact.dataset.name.toLowerCase();
-
-    contact.style.display = name.includes(searchValue) ? 'flex' : 'none';
-  });
-});
-
-// Select contact
+// SELECT CONTACT
 contacts.forEach((contact) => {
   contact.addEventListener('click', () => {
     contacts.forEach((item) => {
@@ -69,13 +131,31 @@ contacts.forEach((contact) => {
 
     contact.classList.add('active');
 
+    selectedReceiverId = Number(contact.dataset.userId);
+
     const name = contact.dataset.name;
 
     document.getElementById('headerName').textContent = name;
+
     document.getElementById('headerAvatar').textContent = name
       .split(' ')
       .map((word) => word[0])
       .join('')
       .slice(0, 2);
+
+    loadMessages(selectedReceiverId);
   });
 });
+
+// INITIALIZE
+if (!getToken()) {
+  window.location.href = 'login.html';
+} else {
+  const activeContact = document.querySelector('.contact.active');
+
+  if (activeContact) {
+    selectedReceiverId = Number(activeContact.dataset.userId);
+
+    loadMessages(selectedReceiverId);
+  }
+}
