@@ -75,10 +75,12 @@ export const getMessages = async (req, res) => {
           { senderId: receiverId, receiverId: senderId },
         ],
       },
+      attributes: ['id', 'senderId', 'receiverId', 'message', 'createdAt'],
       order: [['createdAt', 'ASC']],
     });
 
     res.status(200).json({
+      message: 'Messages fetched successfully',
       messages,
     });
   } catch (error) {

@@ -8,6 +8,20 @@ const contacts = document.querySelectorAll('.contact');
 
 let selectedReceiverId = null;
 
+const activeContact = document.querySelector('.contact.active');
+
+if (activeContact) {
+  selectedReceiverId = Number(activeContact.dataset.userId);
+
+  console.log('Selected receiver ID:', selectedReceiverId);
+
+  if (!Number.isInteger(selectedReceiverId) || selectedReceiverId <= 0) {
+    console.error('Invalid receiver ID. Check data-user-id in chat.html');
+  } else {
+    loadMessages(selectedReceiverId);
+  }
+}
+
 // GET CURRENT USER TOKEN
 function getToken() {
   return localStorage.getItem('token');
