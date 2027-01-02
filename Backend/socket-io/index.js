@@ -1,6 +1,7 @@
 import { Server } from 'socket.io';
 import socketAuth from './middleware.js';
 import chatHandler from './handlers/chat.js';
+import personalChat from './handlers/personalChat.js';
 
 const initializeSocket = (server) => {
   const io = new Server(server, {
@@ -19,6 +20,7 @@ const initializeSocket = (server) => {
 
     // Register chat events
     chatHandler(io, socket);
+    personalChat(io, socket);
   });
 
   return io;

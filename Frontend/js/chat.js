@@ -4,40 +4,40 @@ const USERS_API = 'http://localhost:3000/api/users';
 const messageForm = document.getElementById('messageForm');
 const messageInput = document.getElementById('messageInput');
 const messagesArea = document.getElementById('messagesArea');
+
 const contactsList = document.getElementById('contactsList');
+const usersContainer = document.getElementById('users-list');
+const searchUser = document.getElementById('searchUser');
 
 const token = localStorage.getItem('token');
 const currentUser = JSON.parse(localStorage.getItem('user') || 'null');
 
 let selectedReceiverId = null;
+let allUsers = [];
 
 if (!token || !currentUser) {
   window.location.href = 'login.html';
   throw new Error('User not logged in');
 }
-const searchUser = document.getElementById('searchUser');
-
-searchUser.addEventListener('input', () => {
-  const searchText = searchUser.value.toLowerCase();
-
-  document.querySelectorAll('.contact').forEach((contact) => {
-    const name = contact.dataset.name.toLowerCase();
-
-    contact.style.display = name.includes(searchText) ? 'flex' : 'none';
-  });
-});
 
 // SOCKET.IO CONNECTION
 const socket = io('http://localhost:3000', {
-  auth: { token },
+  auth: {
+    token: token,
+  },
 });
 
 socket.on('connect', () => {
   console.log('Socket connected:', socket.id);
+  console.log('Authenticated user:', currentUser.id);
 });
 
 socket.on('connect_error', (error) => {
-  console.error('Socket error:', error.message);
+  console.error('Socket connection error:', error.message);
+});
+
+socket.on('disconnect', () => {
+  console.log('Socket disconnected');
 });
 
 // DISPLAY MESSAGE
@@ -50,16 +50,19 @@ function displayMessage(msg) {
   const isSender = Number(msg.senderId) === Number(currentUser.id);
 
   const messageElement = document.createElement('div');
+
   messageElement.classList.add('message', isSender ? 'sent' : 'received');
 
   messageElement.dataset.messageId = msg.id;
 
   const content = document.createElement('div');
   content.classList.add('message-content');
+
   content.appendChild(document.createTextNode(msg.message));
 
   const timestamp = document.createElement('span');
   timestamp.classList.add('timestamp');
+
   timestamp.textContent = new Date(msg.createdAt).toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
@@ -94,7 +97,6 @@ async function loadMessages(receiverId) {
       throw new Error(data.message);
     }
 
-    // Clear previous conversation
     messagesArea.innerHTML = '';
 
     data.messages.forEach(displayMessage);
@@ -117,14 +119,58 @@ function selectContact(user, contactElement) {
 
   document.getElementById('headerName').textContent = user.name;
 
-  document.getElementById('headerAvatar').textContent = user.name
-    .split(' ')
-    .map((word) => word[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  messagesArea.innerHTML = '';
+  // Join personal chat room
+  joinPersonalRoom(selectedReceiverId);
 
+  // Load previous messages
   loadMessages(selectedReceiverId);
+}
+
+// RENDER USERS
+function renderUsers(container) {
+  if (!container) return;
+
+  container.innerHTML = '';
+
+  if (allUsers.length === 0) {
+    container.textContent = 'No other users found.';
+    return;
+  }
+
+  allUsers.forEach((user) => {
+    const contact = document.createElement('div');
+
+    contact.classList.add('contact');
+    contact.dataset.userId = user.id;
+    contact.dataset.name = user.name;
+
+    const avatar = document.createElement('div');
+    avatar.classList.add('contact-avatar');
+
+    avatar.textContent = user.name.charAt(0).toUpperCase();
+
+    const info = document.createElement('div');
+    info.classList.add('contact-info');
+
+    const name = document.createElement('h4');
+    name.textContent = user.name;
+
+    const status = document.createElement('p');
+    status.textContent = user.isOnline ? 'Online' : 'Offline';
+
+    info.appendChild(name);
+    info.appendChild(status);
+
+    contact.appendChild(avatar);
+    contact.appendChild(info);
+
+    contact.addEventListener('click', () => {
+      selectContact(user, contact);
+    });
+
+    container.appendChild(contact);
+  });
 }
 
 // LOAD ALL USERS
@@ -142,53 +188,44 @@ async function loadUsers() {
       throw new Error(data.message);
     }
 
-    contactsList.innerHTML = '';
+    // Backend returns { message, users }
+    allUsers = data.users || [];
 
-    if (!data.users || data.users.length === 0) {
-      contactsList.textContent = 'No other users found.';
-      return;
+    // Render contacts
+    if (contactsList) {
+      renderUsers(contactsList);
     }
 
-    data.users.forEach((user) => {
-      const contact = document.createElement('div');
+    // Render users in another container if present
+    if (usersContainer && usersContainer !== contactsList) {
+      renderUsers(usersContainer);
+    }
 
-      contact.classList.add('contact');
-      contact.dataset.userId = user.id;
-      contact.dataset.name = user.name;
-
-      const avatar = document.createElement('div');
-      avatar.classList.add('contact-avatar');
-      avatar.textContent = user.name.charAt(0).toUpperCase();
-
-      const info = document.createElement('div');
-      info.classList.add('contact-info');
-
-      const name = document.createElement('h4');
-      name.textContent = user.name;
-
-      const status = document.createElement('p');
-      status.textContent = user.isOnline ? 'Online' : 'Offline';
-
-      info.appendChild(name);
-      info.appendChild(status);
-
-      contact.appendChild(avatar);
-      contact.appendChild(info);
-
-      contact.addEventListener('click', () => {
-        selectContact(user, contact);
-      });
-
-      contactsList.appendChild(contact);
-    });
+    console.log('Users loaded:', allUsers);
   } catch (error) {
     console.error('Load users error:', error);
-    contactsList.textContent = 'Unable to load users.';
+
+    if (contactsList) {
+      contactsList.textContent = 'Unable to load users.';
+    }
   }
 }
 
+// SEARCH USERS
+if (searchUser) {
+  searchUser.addEventListener('input', () => {
+    const searchText = searchUser.value.toLowerCase();
+
+    document.querySelectorAll('.contact').forEach((contact) => {
+      const name = contact.dataset.name.toLowerCase();
+
+      contact.style.display = name.includes(searchText) ? 'flex' : 'none';
+    });
+  });
+}
+
 // SEND MESSAGE
-messageForm.addEventListener('submit', async (e) => {
+messageForm.addEventListener('submit', (e) => {
   e.preventDefault();
 
   const message = messageInput.value.trim();
@@ -200,52 +237,47 @@ messageForm.addEventListener('submit', async (e) => {
     return;
   }
 
-  try {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        receiverId: selectedReceiverId,
-        message,
-      }),
-    });
+  const currentUserId = Number(currentUser.id);
 
-    const data = await response.json();
+  const roomId = [currentUserId, selectedReceiverId]
+    .sort((a, b) => a - b)
+    .join('_');
 
-    if (!response.ok) {
-      throw new Error(data.message);
-    }
+  socket.emit('new_message', {
+    roomId,
+    receiverId: Number(selectedReceiverId),
+    message,
+  });
 
-    // Socket event and API response may both arrive.
-    // displayMessage prevents duplicates.
-    displayMessage(data.data);
-
-    messageInput.value = '';
-    scrollToBottom();
-  } catch (error) {
-    console.error('Send message error:', error);
-    alert(error.message);
-  }
+  messageInput.value = '';
 });
 
 // RECEIVE REAL-TIME MESSAGES
-socket.on('newMessage', (msg) => {
-  console.log('New message received:', msg);
-
+socket.on('new_message', (data) => {
   const isCurrentConversation =
-    (Number(msg.senderId) === selectedReceiverId &&
-      Number(msg.receiverId) === Number(currentUser.id)) ||
-    (Number(msg.receiverId) === selectedReceiverId &&
-      Number(msg.senderId) === Number(currentUser.id));
+    data.roomId ===
+    [Number(currentUser.id), selectedReceiverId]
+      .sort((a, b) => a - b)
+      .join('_');
 
   if (isCurrentConversation) {
-    displayMessage(msg);
+    displayMessage(data);
     scrollToBottom();
   }
 });
 
 // INITIALIZE DASHBOARD
 loadUsers();
+
+function joinPersonalRoom(receiverId) {
+  const roomId = [Number(currentUser.id), Number(receiverId)]
+    .sort((a, b) => a - b)
+    .join('_');
+
+  socket.emit('join_room', {
+    roomId,
+    receiverId: Number(receiverId),
+  });
+
+  console.log('Joining room:', roomId);
+}
