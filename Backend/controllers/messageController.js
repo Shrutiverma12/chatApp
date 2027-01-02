@@ -6,28 +6,16 @@ import { Op } from 'sequelize';
 export const sendMessage = async (req, res) => {
   try {
     const { receiverId, message } = req.body;
-
     const senderId = req.user.id;
 
+    // Validate input
     if (!receiverId || !message?.trim()) {
       return res.status(400).json({
         message: 'Receiver and message are required',
       });
     }
 
-    if (!Number.isInteger(Number(receiverId))) {
-      return res.status(400).json({
-        message: 'Invalid receiver ID',
-      });
-    }
-
-    if (Number(receiverId) === Number(senderId)) {
-      return res.status(400).json({
-        message: 'You cannot send a message to yourself',
-      });
-    }
-
-    // Check whether receiver exists
+    // Check receiver
     const receiver = await User.findByPk(receiverId);
 
     if (!receiver) {
@@ -43,14 +31,28 @@ export const sendMessage = async (req, res) => {
       message: message.trim(),
     });
 
-    res.status(201).json({
+    const savedMessage = newMessage.toJSON();
+
+    // Get Socket.IO instance
+    const io = req.app.get('io');
+
+    // Emit real-time message to both users
+    if (io) {
+      io.to(`user:${senderId}`)
+        .to(`user:${receiverId}`)
+        .emit('newMessage', savedMessage);
+    } else {
+      console.error('Socket.IO instance not found');
+    }
+
+    return res.status(201).json({
       message: 'Message sent successfully',
-      data: newMessage,
+      data: savedMessage,
     });
   } catch (error) {
-    console.log('Send message error:', error);
+    console.error('Send message error:', error);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: 'Failed to send message',
     });
   }
@@ -62,12 +64,14 @@ export const getMessages = async (req, res) => {
     const senderId = req.user.id;
     const receiverId = Number(req.params.userId);
 
+    // Validate receiver ID
     if (!Number.isInteger(receiverId) || receiverId <= 0) {
       return res.status(400).json({
         message: 'Invalid user ID',
       });
     }
 
+    // Fetch messages in both directions
     const messages = await Message.findAll({
       where: {
         [Op.or]: [
@@ -79,14 +83,14 @@ export const getMessages = async (req, res) => {
       order: [['createdAt', 'ASC']],
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       message: 'Messages fetched successfully',
       messages,
     });
   } catch (error) {
-    console.log('Get messages error:', error);
+    console.error('Get messages error:', error);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: 'Failed to fetch messages',
     });
   }
